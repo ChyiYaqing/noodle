@@ -3,12 +3,32 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LanguageSelect } from "~/components/LanguageSelect";
 import { StageRail } from "~/components/StageRail";
-import { buildStage } from "../test-utils";
+import { TreeView } from "~/components/TreeView";
+import { Dashboard } from "~/components/Dashboard";
+import type { Snapshot } from "~/client";
+import { buildOrder, buildSession, buildSnapshot, buildStage } from "../test-utils";
 import { detectLocale, setLocale, translateStatus, useT } from ".";
 import { messages } from "./messages";
 
+let mockSnapshot: Snapshot = buildSnapshot();
+
+vi.mock("~/client", async () => ({
+  ...(await vi.importActual<object>("~/client")),
+  useSuspenseSnapshot: () => ({ data: mockSnapshot }),
+}));
+
+vi.mock("@tanstack/react-router", async () => ({
+  ...(await vi.importActual<object>("@tanstack/react-router")),
+  useNavigate: () => vi.fn(),
+  Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+}));
+
 function StatusText({ status }: { status: string }) {
   return <p>{translateStatus(useT(), status)}</p>;
+}
+
+function blocked(): never {
+  throw new DOMException("blocked", "SecurityError");
 }
 
 function placeholders(text: string): string[] {
@@ -17,6 +37,7 @@ function placeholders(text: string): string[] {
 
 afterEach(() => {
   act(() => setLocale("en"));
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -60,6 +81,53 @@ describe("i18n", () => {
     );
     expect(screen.getByText("运行中")).toBeInTheDocument();
     expect(screen.getByText("mystery")).toBeInTheDocument();
+  });
+
+  it("translates every stage status the backend sends", () => {
+    // Mirrors StageLifecycleStatus in internal/state/state.go.
+    const statuses = [
+      "pending",
+      "dispatching",
+      "running",
+      "merging",
+      "review",
+      "completed",
+      "failed",
+      "skipped",
+      "cancelled",
+    ];
+    for (const status of statuses) {
+      expect(messages.zh).toHaveProperty([`status.${status}`]);
+    }
+  });
+
+  it("still loads and switches when localStorage is blocked", async () => {
+    vi.spyOn(console, "warn").mockReturnValue();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+
+    vi.resetModules();
+    await expect(import(".")).resolves.toBeDefined();
+
+    render(<StageRail stages={[buildStage()]} />);
+    act(() => setLocale("zh"));
+    expect(screen.getByText("阶段 1")).toBeInTheDocument();
+  });
+
+  it("translates placeholder names in the tree and dashboard", () => {
+    act(() => setLocale("zh"));
+    mockSnapshot = buildSnapshot({
+      active: [buildSession({ remote_host: undefined })],
+      orders: [buildOrder({ stages: [buildStage(), buildStage({ task_key: "stage" })] })],
+    });
+
+    const { container } = render(<TreeView />);
+    const names = [...container.querySelectorAll(".tree-node-name")].map((el) => el.textContent);
+    expect(names).toContain("阶段");
+    expect(names).toContain("stage");
+
+    render(<Dashboard />);
+    expect(screen.getByText("本地")).toBeInTheDocument();
   });
 
   it("uses the same placeholders in every language", () => {

@@ -14,6 +14,7 @@ interface SessionRow {
   title: string;
   status: string;
   host: string;
+  isLocal: boolean;
   model: string;
   duration: number;
   cost: number;
@@ -27,6 +28,7 @@ function deriveSessionRows(snapshot: Snapshot): SessionRow[] {
       title: s.title || s.display_name,
       status: s.status,
       host: s.remote_host || "local",
+      isLocal: !s.remote_host,
       model: s.model,
       duration: s.duration_seconds,
       cost: s.total_cost_usd,
@@ -187,7 +189,9 @@ export function Dashboard() {
                     {translateStatus(t, row.status)}
                   </span>
                 </td>
-                <td className="px-3 py-2 font-mono text-sm">{row.host}</td>
+                <td className="px-3 py-2 font-mono text-sm">
+                  {row.isLocal ? t("dashboard.localHost") : row.host}
+                </td>
                 <td className="px-3 py-2 font-mono text-sm">{row.model}</td>
                 <td className="px-3 py-2 font-mono text-sm">{formatDuration(row.duration)}</td>
                 <td className="px-3 py-2 font-mono text-sm">{formatCost(row.cost)}</td>

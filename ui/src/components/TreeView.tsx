@@ -51,7 +51,10 @@ function esc(s: string): string {
 }
 
 function nodeName(data: TreeNodeData, t: Translate): string {
-  return data.type === "scheduler" ? t("common.scheduler") : data.name;
+  if (data.type === "scheduler") {
+    return t("common.scheduler");
+  }
+  return data.unnamed ? t("common.stage") : data.name;
 }
 
 function nodeHTML(data: TreeNodeData, t: Translate): string {

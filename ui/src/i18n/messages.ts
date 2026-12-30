@@ -12,6 +12,7 @@ const en = {
   "status.active": "active",
   "status.cancelled": "cancelled",
   "status.completed": "completed",
+  "status.dispatching": "dispatching",
   "status.done": "done",
   "status.draining": "draining",
   "status.error": "error",
@@ -24,7 +25,9 @@ const en = {
   "status.merging": "merging",
   "status.paused": "paused",
   "status.pending": "pending",
+  "status.review": "review",
   "status.running": "running",
+  "status.skipped": "skipped",
   "status.starting": "starting",
 
   "connection.label": "Connection: {status}",
@@ -124,6 +127,7 @@ const en = {
   "dashboard.columnModel": "MODEL",
   "dashboard.columnDuration": "DURATION",
   "dashboard.columnCost": "COST",
+  "dashboard.localHost": "local",
   "dashboard.empty":
     "No sessions yet. Noodle runs sessions when the scheduler creates orders from your backlog.",
 
@@ -166,6 +170,7 @@ const zh: Record<MessageKey, string> = {
   "status.active": "进行中",
   "status.cancelled": "已取消",
   "status.completed": "已完成",
+  "status.dispatching": "派发中",
   "status.done": "已完成",
   "status.draining": "收尾中",
   "status.error": "错误",
@@ -178,7 +183,9 @@ const zh: Record<MessageKey, string> = {
   "status.merging": "合并中",
   "status.paused": "已暂停",
   "status.pending": "等待中",
+  "status.review": "待评审",
   "status.running": "运行中",
+  "status.skipped": "已跳过",
   "status.starting": "启动中",
 
   "connection.label": "连接状态：{status}",
@@ -276,6 +283,7 @@ const zh: Record<MessageKey, string> = {
   "dashboard.columnModel": "模型",
   "dashboard.columnDuration": "时长",
   "dashboard.columnCost": "费用",
+  "dashboard.localHost": "本地",
   "dashboard.empty": "还没有会话。调度器根据待办创建工单后，Noodle 就会运行会话。",
 
   "error.title": "出错了",

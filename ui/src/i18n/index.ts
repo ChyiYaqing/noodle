@@ -33,7 +33,25 @@ export function detectLocale(saved: string | null, browserLanguage: string): Loc
   return browserLanguage.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
 
-let currentLocale = detectLocale(localStorage.getItem(STORAGE_KEY), navigator.language);
+// Browsers can block localStorage, and writes fail when it is full. The language
+// then applies only to the current page.
+function readSavedLocale(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveLocale(locale: Locale) {
+  try {
+    localStorage.setItem(STORAGE_KEY, locale);
+  } catch (error) {
+    console.warn("language choice not saved", error);
+  }
+}
+
+let currentLocale = detectLocale(readSavedLocale(), navigator.language);
 document.documentElement.lang = HTML_LANG[currentLocale];
 
 const listeners = new Set<() => void>();
@@ -49,7 +67,7 @@ function getLocale(): Locale {
 
 export function setLocale(locale: Locale) {
   currentLocale = locale;
-  localStorage.setItem(STORAGE_KEY, locale);
+  saveLocale(locale);
   document.documentElement.lang = HTML_LANG[locale];
   for (const listener of listeners) {
     listener();
