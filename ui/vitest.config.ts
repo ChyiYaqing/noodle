@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react(), viteTsConfigPaths()],
   test: {
     environment: "jsdom",
+    // Node 25+ ships its own localStorage global, which hides the jsdom one.
+    execArgv: ["--no-experimental-webstorage"],
     setupFiles: ["src/test-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
   },

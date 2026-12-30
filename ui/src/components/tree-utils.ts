@@ -2,6 +2,8 @@ import type { Snapshot, Session, Order } from "~/client";
 
 export interface TreeNodeData {
   name: string;
+  /** The stage has no task key, so `name` is only a placeholder. */
+  unnamed?: boolean;
   type: "scheduler" | "order" | "stage";
   status: string;
   cost?: number;
@@ -31,6 +33,7 @@ function orderToNode(order: Order, sessions: Session[]): TreeNodeData {
         : undefined;
       return {
         name: stage.task_key || "stage",
+        unnamed: !stage.task_key,
         type: "stage" as const,
         status: stage.status,
         cost: session?.total_cost_usd,

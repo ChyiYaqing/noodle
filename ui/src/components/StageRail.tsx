@@ -1,4 +1,5 @@
 import type { Stage, StageStatus } from "~/client";
+import { useT } from "~/i18n";
 
 const dotClass: Record<StageStatus, string> = {
   completed: "done",
@@ -10,6 +11,7 @@ const dotClass: Record<StageStatus, string> = {
 };
 
 export function StageRail({ stages }: { stages: Stage[] }) {
+  const t = useT();
   if (stages.length === 0) {
     return null;
   }
@@ -32,7 +34,9 @@ export function StageRail({ stages }: { stages: Stage[] }) {
             }}
           >
             <div className={`stage-dot ${dotClass[stage.status] || "pending"}`} />
-            <span>{stage.task_key || stage.skill || `Stage ${i + 1}`}</span>
+            <span>
+              {stage.task_key || stage.skill || t("common.stageNumber", { number: i + 1 })}
+            </span>
           </div>
         );
       })}

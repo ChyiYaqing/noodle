@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { useT } from "~/i18n";
+import type { MessageKey } from "~/i18n";
 
 function OnboardingPage() {
+  const t = useT();
   return (
     <div className="min-h-screen bg-bg-depth text-text-primary flex items-center justify-center p-8">
       <div className="max-w-2xl w-full space-y-12 animate-fade-in">
@@ -16,19 +19,15 @@ function OnboardingPage() {
         {/* What is Noodle */}
         <section>
           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-3">
-            What is Noodle
+            {t("onboarding.whatTitle")}
           </h2>
-          <p className="text-text-secondary leading-relaxed">
-            Noodle is an open-source AI coding framework built on the kitchen brigade model. It
-            orchestrates multiple AI agents through skills — the single extension point — using an
-            LLM-powered scheduler to coordinate work across your codebase.
-          </p>
+          <p className="text-text-secondary leading-relaxed">{t("onboarding.whatBody")}</p>
         </section>
 
         {/* How the loop works */}
         <section>
           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
-            How the loop works
+            {t("onboarding.loopTitle")}
           </h2>
           <ol className="space-y-0">
             {LOOP_STEPS.map((step, i) => (
@@ -40,8 +39,10 @@ function OnboardingPage() {
                   {i < LOOP_STEPS.length - 1 && <div className="w-px flex-1 bg-border-subtle" />}
                 </div>
                 <div className="pb-5">
-                  <div className="font-mono text-sm font-bold text-text-primary">{step.label}</div>
-                  <div className="font-mono text-xs text-text-tertiary mt-0.5">{step.desc}</div>
+                  <div className="font-mono text-sm font-bold text-text-primary">
+                    {t(step.label)}
+                  </div>
+                  <div className="font-mono text-xs text-text-tertiary mt-0.5">{t(step.desc)}</div>
                 </div>
               </li>
             ))}
@@ -51,13 +52,13 @@ function OnboardingPage() {
         {/* What you need */}
         <section>
           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
-            What you need
+            {t("onboarding.needTitle")}
           </h2>
           <ul className="space-y-3">
             {REQUIREMENTS.map((req) => (
               <li key={req} className="flex items-start gap-3">
                 <Check size={14} className="text-accent mt-0.5 shrink-0" />
-                <span className="font-mono text-sm text-text-secondary">{req}</span>
+                <span className="font-mono text-sm text-text-secondary">{t(req)}</span>
               </li>
             ))}
           </ul>
@@ -66,20 +67,20 @@ function OnboardingPage() {
         {/* Next steps */}
         <section>
           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
-            Next steps
+            {t("onboarding.nextTitle")}
           </h2>
           <div className="flex gap-3">
             <Link
               to="/dashboard"
               className="inline-block px-5 py-2.5 bg-accent text-bg-depth font-mono text-sm font-bold tracking-wide hover:brightness-110 transition-[filter] duration-150"
             >
-              Go to dashboard
+              {t("onboarding.goDashboard")}
             </Link>
             <Link
               to="/"
               className="inline-block px-5 py-2.5 border border-border-subtle text-text-primary font-mono text-sm font-bold tracking-wide hover:border-border-active hover:bg-bg-surface transition-[border-color,background] duration-150"
             >
-              View the live feed
+              {t("onboarding.viewFeed")}
             </Link>
           </div>
         </section>
@@ -88,15 +89,15 @@ function OnboardingPage() {
   );
 }
 
-const LOOP_STEPS = [
-  { label: "Schedule", desc: "The scheduler reads your backlog and writes orders" },
-  { label: "Execute", desc: "Agents implement changes in isolated worktrees" },
+const LOOP_STEPS: { label: MessageKey; desc: MessageKey }[] = [
+  { label: "onboarding.stepSchedule", desc: "onboarding.stepScheduleBody" },
+  { label: "onboarding.stepExecute", desc: "onboarding.stepExecuteBody" },
 ];
 
-const REQUIREMENTS = [
-  "Skills — at minimum a schedule skill and an execute skill",
-  "A backlog — a todos.md file with tasks for agents to pick up",
-  "At least one agent CLI — Claude Code or OpenAI Codex",
+const REQUIREMENTS: MessageKey[] = [
+  "onboarding.needSkills",
+  "onboarding.needBacklog",
+  "onboarding.needCli",
 ];
 
 export const Route = createFileRoute("/onboarding")({

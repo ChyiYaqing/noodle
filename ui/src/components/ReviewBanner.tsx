@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useSendControl } from "~/client";
 import type { PendingReviewItem } from "~/client";
+import { useT } from "~/i18n";
 
 export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+  const t = useT();
   const { mutate: send, isPending } = useSendControl();
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -29,17 +31,17 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
     setFeedback("");
   }
 
-  let requestChangesLabel = "REQUEST CHANGES";
+  let requestChangesLabel = t("review.requestChanges");
   if (isPending) {
-    requestChangesLabel = "SENDING…";
+    requestChangesLabel = t("review.sending");
   } else if (showFeedback) {
-    requestChangesLabel = "SEND";
+    requestChangesLabel = t("review.send");
   }
 
   return (
     <div className="border-l-2 border-accent p-4 bg-accent/5 mx-4 mb-2">
       <div className="text-xs font-display font-bold uppercase tracking-wider text-accent mb-1">
-        Ready for review
+        {t("review.ready")}
       </div>
       {review.reason && (
         <div className="text-xs font-body text-neutral-400 mb-3">{review.reason}</div>
@@ -50,7 +52,7 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
           <input
             type="text"
             className="w-full px-2 py-1.5 font-body text-xs border border-border-subtle bg-transparent text-text-primary outline-none focus:border-accent"
-            placeholder="What needs to change?"
+            placeholder={t("review.feedbackPlaceholder")}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             onKeyDown={(e) => {
@@ -73,7 +75,7 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
           disabled={isPending}
           className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-green text-black"
         >
-          {isPending ? "MERGING…" : "MERGE"}
+          {isPending ? t("review.merging") : t("review.merge")}
         </button>
         <button
           type="button"
@@ -81,7 +83,7 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
           disabled={isPending}
           className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-red text-white"
         >
-          {isPending ? "REJECTING…" : "REJECT"}
+          {isPending ? t("review.rejecting") : t("review.reject")}
         </button>
         <button
           type="button"
