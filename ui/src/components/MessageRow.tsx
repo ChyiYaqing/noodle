@@ -1,4 +1,5 @@
 import type { EventLine } from "~/client";
+import { useT } from "~/i18n";
 import { MarkdownBody } from "./MarkdownBody";
 
 const TOOL_BADGE_CLASS: Record<string, string> = {
@@ -68,6 +69,7 @@ function BodyContent({ event }: { event: EventLine }) {
 }
 
 export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?: boolean }) {
+  const t = useT();
   if (event.category === "ticket") {
     return (
       <div className="idle-divider">
@@ -80,7 +82,7 @@ export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?:
   if (event.label === "Spawned") {
     return (
       <div className="spawn-divider">
-        <span>{event.body || "Session spawned"}</span>
+        <span>{event.body || t("feed.sessionSpawned")}</span>
       </div>
     );
   }

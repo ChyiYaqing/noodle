@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useActiveChannel, useSuspenseSnapshot, useWSStatus, formatCost } from "~/client";
-import type { ChannelId, StageStatus } from "~/client";
+import type { ChannelId, StageStatus, WSStatus } from "~/client";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutGrid,
@@ -14,6 +14,9 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { OverflowTooltip } from "./OverflowTooltip";
+import { useT } from "~/i18n";
+import type { MessageKey } from "~/i18n";
+import { LanguageSelect } from "./LanguageSelect";
 
 const stageStatusIcon: Record<StageStatus, { icon: React.ReactNode; cls: string }> = {
   active: { icon: <Play size={12} strokeWidth={2.25} />, cls: "stage-active" },
@@ -25,6 +28,7 @@ const stageStatusIcon: Record<StageStatus, { icon: React.ReactNode; cls: string 
 };
 
 function ConnectionDot() {
+  const t = useT();
   const status = useWSStatus();
   let cls = "idle";
   if (status === "connected") {
@@ -32,7 +36,13 @@ function ConnectionDot() {
   } else if (status === "connecting") {
     cls = "thinking";
   }
-  return <div className={`status-dot ${cls}`} role="status" aria-label={`Connection: ${status}`} />;
+  return (
+    <div
+      className={`status-dot ${cls}`}
+      role="status"
+      aria-label={t("connection.label", { status: t(`connection.${status}`) })}
+    />
+  );
 }
 
 function NavLink({
@@ -68,15 +78,11 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
   return true;
 }
 
-function statusLabel(status: ReturnType<typeof useWSStatus>): string {
-  if (status === "connected") {
-    return "running";
-  }
-  if (status === "connecting") {
-    return "connecting";
-  }
-  return "offline";
-}
+const statusLabel: Record<WSStatus, MessageKey> = {
+  connected: "status.running",
+  connecting: "connection.connecting",
+  disconnected: "sidebar.offline",
+};
 
 function stageNodeKey(orderID: string, stageIndex: number): string {
   return `${orderID}:${stageIndex}`;
@@ -90,6 +96,7 @@ function isScheduleOnlyOrder(order: { stages: { task_key?: string }[] }): boolea
 }
 
 export function Sidebar() {
+  const t = useT();
   const { data: snapshot } = useSuspenseSnapshot();
   const { activeChannel } = useActiveChannel();
   const { pathname } = useLocation();
@@ -128,7 +135,7 @@ export function Sidebar() {
   const isSchedulerActive = channelEq(activeChannel, schedulerChannel);
   const isFeedRoute = pathname === "/" || pathname.startsWith("/actor/");
   const wsStatus = useWSStatus();
-  const currentStatusLabel = statusLabel(wsStatus);
+  const currentStatusLabel = t(statusLabel[wsStatus]);
   const schedulerRunning = snapshot.sessions.some(
     (s) => s.task_key?.toLowerCase().trim() === "schedule" && s.status === "running",
   );
@@ -160,34 +167,34 @@ export function Sidebar() {
         </span>
       </div>
 
-      <nav className="sidebar-nav" aria-label="Main navigation">
+      <nav className="sidebar-nav" aria-label={t("sidebar.navigation")}>
         <NavLink
           to="/dashboard"
-          label="Dashboard"
+          label={t("sidebar.dashboard")}
           active={pathname === "/dashboard"}
           icon={<LayoutGrid className="nav-icon" size={16} strokeWidth={1.5} />}
         />
         <NavLink
           to="/"
-          label="Live Feed"
+          label={t("sidebar.liveFeed")}
           active={isFeedRoute}
           icon={<User className="nav-icon" size={16} strokeWidth={1.5} />}
         />
         <NavLink
           to="/topology"
-          label="Topology"
+          label={t("sidebar.topology")}
           active={pathname === "/topology"}
           icon={<Network className="nav-icon" size={16} strokeWidth={1.5} />}
         />
         <NavLink
           to="/reviews"
-          label={`Reviews${snapshot.pending_review_count ? ` (${snapshot.pending_review_count})` : ""}`}
+          label={`${t("sidebar.reviews")}${snapshot.pending_review_count ? ` (${snapshot.pending_review_count})` : ""}`}
           active={pathname === "/reviews"}
           icon={<BadgeCheck className="nav-icon" size={16} strokeWidth={1.5} />}
         />
       </nav>
 
-      <div className="section-label">Agents</div>
+      <div className="section-label">{t("sidebar.agents")}</div>
       <ul className="agent-list">
         <li>
           <button
@@ -197,9 +204,9 @@ export function Sidebar() {
           >
             <div className="agent-avatar">S</div>
             <div className="agent-info">
-              <span className="agent-name">Scheduler</span>
+              <span className="agent-name">{t("common.scheduler")}</span>
               <span className="agent-meta-line">
-                {schedulerRunning ? "MONITORING THE SITUATION" : "IDLE"}
+                {schedulerRunning ? t("sidebar.schedulerMonitoring") : t("sidebar.schedulerIdle")}
               </span>
             </div>
             <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
@@ -208,14 +215,12 @@ export function Sidebar() {
       </ul>
 
       <div className="section-label">
-        Orders <span className="section-count">{visibleOrders.length}</span>
+        {t("sidebar.orders")} <span className="section-count">{visibleOrders.length}</span>
       </div>
 
       <div className="agent-tree">
         {visibleOrders.length === 0 && (
-          <div className="orders-empty">
-            No orders yet. The scheduler will create orders once it reads your backlog.
-          </div>
+          <div className="orders-empty">{t("sidebar.ordersEmpty")}</div>
         )}
         {visibleOrders.map((order) => {
           const isExpanded = expandedOrders.has(order.id);
@@ -225,7 +230,7 @@ export function Sidebar() {
             order.id.toLowerCase().trim() === "schedule" &&
             isScheduleOnlyOrder(order);
           const orderLabel = isBootstrapScheduleOrder
-            ? "Bootstrapping schedule skill"
+            ? t("sidebar.bootstrapping")
             : order.title || order.id;
           const orderActive = order.stages.some((s) => {
             let sessionID = s.session_id;
@@ -271,7 +276,7 @@ export function Sidebar() {
                     ? { type: "agent", sessionId: stageSessionID }
                     : null;
                   const info = stageStatusIcon[stage.status] || stageStatusIcon.pending;
-                  const stageBaseLabel = stage.task_key || stage.skill || "Stage";
+                  const stageBaseLabel = stage.task_key || stage.skill || t("common.stage");
                   const stageLabel = `${stageBaseLabel} ${i + 1}`;
 
                   return (
@@ -299,8 +304,9 @@ export function Sidebar() {
         })}
       </div>
 
+      <LanguageSelect />
       <div className="sidebar-footer">
-        <span className="footer-label">Session Cost</span>
+        <span className="footer-label">{t("sidebar.sessionCost")}</span>
         <span className="footer-value">{formatCost(snapshot.total_cost_usd)}</span>
       </div>
     </aside>

@@ -12,6 +12,8 @@ import type {
 import { useSuspenseSnapshot, formatCost } from "~/client";
 import { useNavigate } from "@tanstack/react-router";
 import type { Snapshot } from "~/client";
+import { useT, translateStatus } from "~/i18n";
+import type { Translate } from "~/i18n";
 import { snapshotToHierarchy } from "./tree-utils";
 import type { TreeNodeData } from "./tree-utils";
 
@@ -48,12 +50,16 @@ function esc(s: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function nodeHTML(data: TreeNodeData): string {
+function nodeName(data: TreeNodeData, t: Translate): string {
+  return data.type === "scheduler" ? t("common.scheduler") : data.name;
+}
+
+function nodeHTML(data: TreeNodeData, t: Translate): string {
   const isActive = data.status === "active" || data.status === "running";
   const borderColor = isActive ? "var(--color-accent)" : "#444";
   const dotColor = statusDotColors[data.status] ?? "var(--color-border-subtle)";
 
-  const statusLine = `<div class="tree-node-status">${esc(data.status)}</div>`;
+  const statusLine = `<div class="tree-node-status">${esc(translateStatus(t, data.status))}</div>`;
 
   let detail = "";
   if (data.currentAction) {
@@ -70,7 +76,7 @@ function nodeHTML(data: TreeNodeData): string {
   const cardClass = isActive ? "tree-node-card node-active" : "tree-node-card";
   const dotClass = isActive ? "tree-node-dot tree-node-dot-active" : "tree-node-dot";
 
-  return `<div xmlns="http://www.w3.org/1999/xhtml" class="${cardClass}" style="border-color:${borderColor}"><div class="tree-node-header"><span class="${dotClass}" style="background:${dotColor}"></span><span class="tree-node-name">${esc(data.name)}</span></div>${statusLine}${detail}${costLine}</div>`;
+  return `<div xmlns="http://www.w3.org/1999/xhtml" class="${cardClass}" style="border-color:${borderColor}"><div class="tree-node-header"><span class="${dotClass}" style="background:${dotColor}"></span><span class="tree-node-name">${esc(nodeName(data, t))}</span></div>${statusLine}${detail}${costLine}</div>`;
 }
 
 function nodeKey(d: HierarchyNode<TreeNodeData>): string {
@@ -105,9 +111,10 @@ function renderTree(
   options: {
     zoomRef: React.MutableRefObject<ZoomBehavior<SVGSVGElement, unknown> | null>;
     onActorClick: (sessionId: string) => void;
+    t: Translate;
   },
 ) {
-  const { zoomRef, onActorClick } = options;
+  const { zoomRef, onActorClick, t } = options;
   const rootNode = hierarchy(snapshotToHierarchy(snapshot));
   const treeLayout = tree<TreeNodeData>()
     .nodeSize([NODE_WIDTH + NODE_HORIZONTAL_GAP, NODE_HEIGHT + NODE_VERTICAL_GAP])
@@ -141,8 +148,8 @@ function renderTree(
       svg.call(zoomBehavior.transform, savedTransform);
     } else {
       // Center on the scheduler (root) node.
-      const t = zoomIdentity.translate(width / 2, height / 2);
-      svg.call(zoomBehavior.transform, t);
+      const centered = zoomIdentity.translate(width / 2, height / 2);
+      svg.call(zoomBehavior.transform, centered);
     }
   }
 
@@ -219,7 +226,7 @@ function renderTree(
       const rect = (this as SVGForeignObjectElement).getBoundingClientRect();
       const tip = document.createElement("div");
       tip.className = "overflow-tooltip";
-      tip.textContent = d.data.name;
+      tip.textContent = nodeName(d.data, t);
       tip.style.left = `${rect.left + rect.width / 2}px`;
       tip.style.top = `${rect.top}px`;
       tip.style.transform = "translateX(-50%) translateY(-100%) translateY(-6px)";
@@ -228,11 +235,12 @@ function renderTree(
     })
     .on("mouseleave", clearTreeTooltips)
     .each(function renderNode(this: SVGForeignObjectElement, d) {
-      this.innerHTML = nodeHTML(d.data);
+      this.innerHTML = nodeHTML(d.data, t);
     });
 }
 
 export function TreeView() {
+  const t = useT();
   const { data: snapshot } = useSuspenseSnapshot();
   const navigate = useNavigate();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -246,10 +254,10 @@ export function TreeView() {
 
   useEffect(() => {
     if (svgRef.current) {
-      renderTree(svgRef.current, snapshot, { zoomRef, onActorClick: handleActorClick });
+      renderTree(svgRef.current, snapshot, { zoomRef, onActorClick: handleActorClick, t });
     }
     return clearTreeTooltips;
-  }, [snapshot, handleActorClick]);
+  }, [snapshot, handleActorClick, t]);
 
   const handleZoomIn = useCallback(() => {
     if (svgRef.current && zoomRef.current) {
